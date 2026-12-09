@@ -1,0 +1,71 @@
+# Rust and Cargo
+
+/target/
+**/*.rs.bk
+*.pdb
+*.profraw
+*.profdata
+
+# macOS
+
+.DS_Store
+._*
+
+# IDEs and editors
+
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.history/
+
+# Environment variables and local configuration
+
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+.direnv/
+.envrc
+.cargo/credentials
+.cargo/credentials.toml
+
+# Logs and temporary files
+
+*.log
+*.tmp
+*.temp
+
+/logs/
+/tmp/
+/temp/
+
+# Machine learning datasets
+
+/datasets/raw/
+/datasets/processed/
+/datasets/downloads/
+/datasets/cache/
+
+# Trained models and checkpoints
+
+/models/trained/
+/models/checkpoints/
+/checkpoints/
+
+# Experiment and benchmark outputs
+
+/experiments/results/
+/experiments/runs/
+/benchmarks/results/
+/outputs/
+
+# Python research and utility scripts
+
+__pycache__/
+*.py[cod]
+
+.venv/
+venv/

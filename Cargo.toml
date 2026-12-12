@@ -10,5 +10,5 @@ edition = "2024"
 unsafe_code = "deny"
 
 [workspace.lints.clippy]
-all = "warn"
+all = { level = "warn", priority = -1 }
 dbg_macro = "warn"

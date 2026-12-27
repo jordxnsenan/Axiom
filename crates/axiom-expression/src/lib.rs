@@ -16,14 +16,54 @@ pub enum Expression {
 }
 
 impl Expression {
+    /// creates integer constant
+    pub fn integer(value: i64) -> Self {
+        Self::Integer(value)
+    }
+
+    /// creates variable with the supplied name
+    pub fn variable(name: impl Into<String>) -> Self {
+        Self::Variable(name.into())
+    }
+
+    /// builds `left + right`
+    pub fn sum(left: Self, right: Self) -> Self {
+        Self::Add(Box::new(left), Box::new(right))
+    }
+
+    /// builds `left - right`
+    pub fn difference(left: Self, right: Self) -> Self {
+        Self::Subtract(Box::new(left), Box::new(right))
+    }
+
+    /// builds `left * right`
+    pub fn product(left: Self, right: Self) -> Self {
+        Self::Multiply(Box::new(left), Box::new(right))
+    }
+
+    /// builds `numerator / denominator` without evaluating it
+    pub fn quotient(numerator: Self, denominator: Self) -> Self {
+        Self::Divide(Box::new(numerator), Box::new(denominator))
+    }
+
+    /// builds `base ^ exponent`
+    pub fn power(base: Self, exponent: Self) -> Self {
+        Self::Power(Box::new(base), Box::new(exponent))
+    }
+
+    /// builds `sin(argument)`
+    pub fn sine(argument: Self) -> Self {
+        Self::Sine(Box::new(argument))
+    }
+
     /// checks whether a variable with this exact name occurs in the expression
+    ///
     /// lookup is case-sensitive and follows the tree without simplifying it
     ///
     /// ```
-    /// use axiom_expression::Expression::{Integer, Power, Variable};
+    /// use axiom_expression::Expression;
     ///
-    /// let expression = Power(Box::new(Integer(2)), Box::new(Variable("x".into())));
-    ///
+    /// let expression = Expression::power(Expression::integer(2), Expression::variable("x"));
     /// assert!(expression.contains_variable("x"));
     /// assert!(!expression.contains_variable("X"));
     /// ```

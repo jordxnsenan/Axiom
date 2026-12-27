@@ -1,0 +1,14 @@
+[package]
+name = "axiom-cli"
+version.workspace = true
+edition.workspace = true
+description = "Command-line interface for Axiom"
+
+[[bin]]
+name = "axiom"
+path = "src/main.rs"
+
+[dependencies]
+
+[lints]
+workspace = true

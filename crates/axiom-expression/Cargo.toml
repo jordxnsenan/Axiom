@@ -1,0 +1,10 @@
+[package]
+name = "axiom-expression"
+version.workspace = true
+edition.workspace = true
+description = "Mathematical expression representation and manipulation for Axiom"
+
+[dependencies]
+
+[lints]
+workspace = true

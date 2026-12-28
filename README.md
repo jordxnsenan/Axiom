@@ -8,7 +8,11 @@ The solver will apply integration techniques and generate intermediate solution 
 
 ## Project status
 
-Axiom is in early development. The initial Cargo workspace and command-line application have been established. Mathematical computation and handwriting recognition will be introduced incrementally.
+Axiom is in early development. The mathematical expression library supports recursive expression trees, structural equality and variable lookup.
+
+Expressions can currently be constructed through the Rust library interface. Mathematical input parsing and symbolic calculus operations are planned for subsequent stages of development.
+
+The handwriting recognition system has not yet been implemented.
 
 ## Architecture
 
@@ -25,7 +29,7 @@ The planned packages are:
 | `axiom-nn`          | Neural network layers, training and inference             |
 | `axiom-recognition` | Handwritten mathematical expression recognition           |
 
-Currently, only `axiom-cli` has been implemented.
+The workspace currently contains `axiom-cli` and `axiom-expression`. Additional packages will be introduced as their functionality is developed.
 
 The tensor and neural network libraries will remain independent of the symbolic mathematics engine so they can be reused in other applications.
 
@@ -33,7 +37,8 @@ The tensor and neural network libraries will remain independent of the symbolic 
 
 - [x] Establish the Cargo workspace and initial CLI.
 - [x] Configure automated testing and continuous integration.
-- [ ] Implement mathematical expression data structures.
+- [x] Implement mathematical expression data structures.
+- [ ] Implement exact rational arithmetic.
 - [ ] Develop a mathematical expression parser.
 - [ ] Implement symbolic differentiation and simplification.
 - [ ] Develop the symbolic integration engine.
@@ -65,6 +70,38 @@ cargo run --locked --package axiom-cli
 ```
 
 The current executable displays the application name and description. Mathematical commands will become available as their corresponding features are implemented.
+
+### Inspect a mathematical expression
+
+The `axiom-expression` package includes an example that constructs the expression $3x^2 + \sin(\theta)$ and displays its internal representation.
+
+```bash
+cargo run --locked -p axiom-expression --example inspect_expression -- x theta y
+```
+
+The example prints the expression tree and searches for each variable supplied through the command line.
+
+```text
+Contains x? true
+Contains theta? true
+Contains y? false
+```
+
+The expression is constructed programmatically using the library's public interface.
+
+```rust
+use axiom_expression::Expression;
+
+let square = Expression::power(Expression::variable("x"), Expression::integer(2));
+let term = Expression::product(Expression::integer(3), square);
+let sine = Expression::sine(Expression::variable("theta"));
+let expression = Expression::sum(term, sine);
+
+assert!(expression.contains_variable("x"));
+assert!(!expression.contains_variable("y"));
+```
+
+The [expression representation decision](docs/decisions/0002-expression-representation.md) explains how these expressions are stored and why their original structure is preserved.
 
 ### Run tests
 

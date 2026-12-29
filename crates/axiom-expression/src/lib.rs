@@ -6,7 +6,7 @@ pub use rational::{Rational, RationalError};
 /// a mathematical expression. equality compares tree structure and operand order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expression {
-    Integer(i64),
+    Constant(Rational),
     Variable(String),
 
     Add(Box<Expression>, Box<Expression>),
@@ -19,9 +19,22 @@ pub enum Expression {
 }
 
 impl Expression {
-    /// creates integer constant
+    /// creates  whole number with a denominator of one
     pub fn integer(value: i64) -> Self {
-        Self::Integer(value)
+        Self::Constant(Rational::from(value))
+    }
+
+    /// stores an exact coefficient as a single constant
+    ///
+    /// ```
+    /// use axiom_expression::{Expression, Rational, RationalError};
+    ///
+    /// let coefficient = Expression::rational(Rational::new(2, 9)?);
+    /// assert!(!coefficient.contains_variable("x"));
+    /// # Ok::<(), RationalError>(())
+    /// ```
+    pub fn rational(value: Rational) -> Self {
+        Self::Constant(value)
     }
 
     /// creates variable with the supplied name
@@ -66,13 +79,13 @@ impl Expression {
     /// ```
     /// use axiom_expression::Expression;
     ///
-    /// let expression = Expression::power(Expression::integer(2), Expression::variable("x"));
+    /// let expression = Expression::power(Expression::Constant(2.into()), Expression::variable("x"));
     /// assert!(expression.contains_variable("x"));
     /// assert!(!expression.contains_variable("X"));
     /// ```
     pub fn contains_variable(&self, name: &str) -> bool {
         match self {
-            Self::Integer(_) => false,
+            Self::Constant(_) => false,
             Self::Variable(variable_name) => variable_name == name,
             Self::Sine(argument) => argument.contains_variable(name),
             Self::Add(left, right)
@@ -94,9 +107,9 @@ mod tests {
     fn subtraction_preserves_operand_order() {
         let variable = Variable("x".into());
 
-        let expression = Subtract(Box::new(variable.clone()), Box::new(Integer(1)));
+        let expression = Subtract(Box::new(variable.clone()), Box::new(Constant(1.into())));
 
-        let reversed = Subtract(Box::new(Integer(1)), Box::new(variable));
+        let reversed = Subtract(Box::new(Constant(1.into())), Box::new(variable));
 
         assert_ne!(expression, reversed);
     }
@@ -105,20 +118,20 @@ mod tests {
     fn grouping_changes_the_tree() {
         let variable = Variable("x".into());
 
-        let sum = Add(Box::new(variable.clone()), Box::new(Integer(1)));
+        let sum = Add(Box::new(variable.clone()), Box::new(Constant(1.into())));
 
-        let square_of_sum = Power(Box::new(sum), Box::new(Integer(2)));
+        let square_of_sum = Power(Box::new(sum), Box::new(Constant(2.into())));
 
-        let square = Power(Box::new(variable), Box::new(Integer(2)));
+        let square = Power(Box::new(variable), Box::new(Constant(2.into())));
 
-        let sum_with_square = Add(Box::new(square), Box::new(Integer(1)));
+        let sum_with_square = Add(Box::new(square), Box::new(Constant(1.into())));
 
         assert_ne!(square_of_sum, sum_with_square);
     }
 
     #[test]
     fn integer_contains_no_variables() {
-        assert!(!Integer(5).contains_variable("x"));
+        assert!(!Constant(5.into()).contains_variable("x"));
     }
 
     #[test]
@@ -132,8 +145,8 @@ mod tests {
 
     #[test]
     fn finds_variables_on_both_sides_of_a_sum() {
-        let square = Power(Box::new(Variable("x".into())), Box::new(Integer(2)));
-        let product = Multiply(Box::new(Integer(3)), Box::new(square));
+        let square = Power(Box::new(Variable("x".into())), Box::new(Constant(2.into())));
+        let product = Multiply(Box::new(Constant(3.into())), Box::new(square));
         let sine = Sine(Box::new(Variable("theta".into())));
         let expression = Add(Box::new(product), Box::new(sine));
 
@@ -152,7 +165,7 @@ mod tests {
 
     #[test]
     fn finds_a_variable_in_the_denominator() {
-        let quotient = Divide(Box::new(Integer(1)), Box::new(Variable("x".into())));
+        let quotient = Divide(Box::new(Constant(1.into())), Box::new(Variable("x".into())));
 
         assert!(quotient.contains_variable("x"));
         assert!(!quotient.contains_variable("y"));

@@ -1,14 +1,17 @@
-use axiom_expression::Expression::{self, *};
+use axiom_expression::{
+    Expression::{self, *},
+    Rational,
+};
 
 #[test]
 fn builds_a_polynomial_term_plus_sine() {
-    let square = Expression::power(Expression::variable("x"), Expression::integer(2));
-    let term = Expression::product(Expression::integer(3), square);
+    let square = Expression::power(Expression::variable("x"), Expression::Constant(2.into()));
+    let term = Expression::product(Expression::Constant(3.into()), square);
     let sine = Expression::sine(Expression::variable("theta"));
     let expression = Expression::sum(term, sine);
 
-    let expected_square = Power(Box::new(Variable("x".into())), Box::new(Integer(2)));
-    let expected_term = Multiply(Box::new(Integer(3)), Box::new(expected_square));
+    let expected_square = Power(Box::new(Variable("x".into())), Box::new(Constant(2.into())));
+    let expected_term = Multiply(Box::new(Constant(3.into())), Box::new(expected_square));
     let expected_sine = Sine(Box::new(Variable("theta".into())));
 
     let expected = Add(Box::new(expected_term), Box::new(expected_sine));
@@ -18,27 +21,73 @@ fn builds_a_polynomial_term_plus_sine() {
 
 #[test]
 fn preserves_subtraction_in_the_denominator() {
-    let denominator = Expression::difference(Expression::variable("x"), Expression::integer(1));
-    let expression = Expression::quotient(Expression::integer(5), denominator);
+    let denominator =
+        Expression::difference(Expression::variable("x"), Expression::Constant(1.into()));
+    let expression = Expression::quotient(Expression::Constant(5.into()), denominator);
 
-    let expected_denominator = Subtract(Box::new(Variable("x".into())), Box::new(Integer(1)));
-    let expected = Divide(Box::new(Integer(5)), Box::new(expected_denominator));
+    let expected_denominator =
+        Subtract(Box::new(Variable("x".into())), Box::new(Constant(1.into())));
+    let expected = Divide(Box::new(Constant(5.into())), Box::new(expected_denominator));
 
     assert_eq!(expression, expected);
 }
 
 #[test]
 fn sum_preserves_operand_order() {
-    let variable_first = Expression::sum(Expression::variable("x"), Expression::integer(2));
-    let integer_first = Expression::sum(Expression::integer(2), Expression::variable("x"));
+    let variable_first = Expression::sum(Expression::variable("x"), Expression::Constant(2.into()));
+    let integer_first = Expression::sum(Expression::Constant(2.into()), Expression::variable("x"));
 
     assert_ne!(variable_first, integer_first);
 }
 
 #[test]
 fn quotient_preserves_a_zero_denominator() {
-    let quotient = Expression::quotient(Expression::integer(1), Expression::integer(0));
-    let expected = Divide(Box::new(Integer(1)), Box::new(Integer(0)));
+    let quotient = Expression::quotient(
+        Expression::Constant(1.into()),
+        Expression::Constant(0.into()),
+    );
+    let expected = Divide(Box::new(Constant(1.into())), Box::new(Constant(0.into())));
 
     assert_eq!(quotient, expected);
+}
+
+// negative fractional coefficients
+#[test]
+fn preserves_a_negative_coefficient_inside_sine() {
+    let coefficient = Expression::rational(Rational::new(4, -6).unwrap());
+    let argument = Expression::product(coefficient, Expression::variable("x"));
+    let expression = Expression::sine(argument);
+
+    let expected_coefficient = Constant(Rational::new(-2, 3).unwrap());
+
+    let expected_argument = Multiply(
+        Box::new(expected_coefficient),
+        Box::new(Variable("x".into())),
+    );
+
+    assert_eq!(expression, Sine(Box::new(expected_argument)));
+}
+
+#[test]
+fn finds_variables_in_a_quotient_with_fractional_constants() {
+    let half = Expression::rational(Rational::new(1, 2).unwrap());
+    let third = Expression::rational(Rational::new(1, 3).unwrap());
+
+    let numerator = Expression::product(half, Expression::variable("x"));
+    let denominator = Expression::difference(Expression::variable("y"), third);
+
+    let quotient = Expression::quotient(numerator, denominator);
+
+    assert!(quotient.contains_variable("x"));
+    assert!(quotient.contains_variable("y"));
+    assert!(!quotient.contains_variable("z"));
+}
+
+#[test]
+fn a_zero_coefficient_preserves_the_variable_until_simplification() {
+    let zero = Expression::rational(Rational::new(0, 7).unwrap());
+    let product = Expression::product(zero, Expression::variable("x"));
+
+    assert_ne!(product, Expression::integer(0));
+    assert!(product.contains_variable("x"));
 }

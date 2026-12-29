@@ -7,7 +7,7 @@ pub struct Rational {
     denominator: i64,
 }
 
-/// errors that can occur when constructing a rational number
+/// errors that can occur when constructing a rational number or performing arithmetic
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RationalError {
     ZeroDenominator,
@@ -26,6 +26,15 @@ impl fmt::Display for RationalError {
 }
 
 impl std::error::Error for RationalError {}
+
+impl From<i64> for Rational {
+    fn from(value: i64) -> Self {
+        Self {
+            numerator: value,
+            denominator: 1,
+        }
+    }
+}
 
 impl Rational {
     /// reduces a fraction and moves its sign to the numerator

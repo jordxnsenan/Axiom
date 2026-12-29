@@ -1,63 +1,70 @@
-# Issue #1 — Project foundations
+# Project foundations
 
-## Objective
+[Issue #1](https://github.com/jordxnsenan/Axiom/issues/1)
 
-Establish the initial development environment and repository structure for Axiom before implementing the mathematical engine.
+I started by setting up the development environment and deciding how to organize the repository. I wanted to be able to work on the mathematical engine independently of the application that would eventually use it.
 
-## Implementation
+The first implementation was a small command-line application called `axiom-cli`. Its only responsibility at this stage was to start successfully and display some information about the project.
 
-The project was organized as a virtual Cargo workspace containing an initial command-line package, `axiom-cli`.
+## Setting up the workspace
 
-The root manifest defines shared package metadata and linting policies. A pinned Rust toolchain was introduced to keep the compiler version consistent between local development and continuous integration.
+I initially had to install Rust through rustup because the compiler was unavailable on my machine. The repository also needed an initial commit on `main` before I could create the first development branch.
 
-The repository also contains a GitHub Actions workflow configured to check formatting, linting, tests and compilation across Linux, macOS and Windows.
+I chose a virtual Cargo workspace so that the root of the repository could manage multiple packages without containing an application of its own.
 
-An integration test was added to execute the compiled CLI and verify that the application starts successfully.
+One detail I learned while configuring the workspace was that defining a setting in the root manifest does not automatically apply it to every package. Each member needs to opt into the shared configuration.
 
-## Technical findings
+For example, the CLI inherits its package version and Rust edition through its own `Cargo.toml`.
 
-### Cargo workspaces
+```toml
+[package]
+name = "axiom-cli"
+version.workspace = true
+edition.workspace = true
+```
 
-A virtual workspace does not require a root package. Its manifest can manage multiple independent packages without containing an application of its own.
+The same applies to the workspace linting rules.
 
-Workspace members share a dependency lockfile and build directory. Package metadata and linting policies can also be defined centrally, although individual packages must explicitly inherit the relevant configuration.
+```toml
+[lints]
+workspace = true
+```
 
-This provides a suitable foundation for separating Axiom's mathematical and neural network implementations.
+I recorded the reasoning behind the repository structure in the [Cargo workspace decision](../decisions/0001-cargo-workspace.md).
 
-### Toolchain configuration
+## Keeping the development environment consistent
 
-The `rust-toolchain.toml` file allows the project to specify its required compiler version and development components.
+I added a `rust-toolchain.toml` file to specify the Rust version used by the project. It also includes the formatting and linting tools required by the development workflow.
 
-Pinning a version reduces inconsistencies between machines. Compiler upgrades will need to be performed deliberately, with the existing test suite used to check for problems introduced by the upgrade.
+This means that a compiler upgrade will involve changing the version in the repository and running the existing tests against it. It also removes one source of differences between my local environment and GitHub Actions.
 
-### Integration testing
+## Testing the command-line application
 
-Cargo exposes the path to a compiled executable through the `CARGO_BIN_EXE_<name>` environment variable when building integration tests.
+The first integration test runs the compiled application and checks that it exits successfully with the application name in its output.
 
-The initial CLI test uses this mechanism to locate and execute Axiom. It avoids assumptions about executable paths and platform-specific file extensions.
+I originally needed a way to locate the executable without making assumptions about the build directory or the operating system.
 
-### Continuous integration
+Cargo provides an environment variable named `CARGO_BIN_EXE_<name>` when compiling integration tests. The test can use this to locate the executable directly.
 
-The CI workflow uses a matrix to validate the project independently on three operating systems.
+```rust
+env!("CARGO_BIN_EXE_axiom")
+```
 
-Although the current application has no platform-specific behaviour, establishing these checks early provides a way to identify portability problems when dependencies and more complex implementations are introduced.
+This also avoids having to account for the `.exe` extension on Windows.
 
-## Development challenges
+## Continuous integration
 
-Rust was initially unavailable in the local development environment. The required toolchain was installed through Rustup before workspace development began.
+I configured GitHub Actions to run the workspace checks on Linux, macOS and Windows.
 
-The local Git repository also had no initial commit. A baseline commit was established on `main` before creating the issue-specific development branch.
+Each environment runs the following commands.
 
-## Validation
+```bash
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo build --locked --workspace
+```
 
-The workspace is configured to run formatting checks, Clippy, automated tests and compilation checks.
+The `--locked` flag prevents Cargo from changing the dependency lockfile during validation.
 
-The CLI integration test checks successful process termination and verifies that the program output contains the application name.
-
-Local and cross-platform CI results should be recorded once the checks have been confirmed.
-
-## Next steps
-
-The next stage of development will introduce the mathematical expression library.
-
-An expression representation is required before implementing parsing, symbolic differentiation or integration. Particular attention will be given to recursive data structures, exact arithmetic and how mathematical operations are represented internally.
+With the workspace in place, I could start working on how Axiom would represent mathematical expressions internally.

@@ -4,42 +4,34 @@
 
 ## Context
 
-Axiom will contain several components with different responsibilities. The symbolic mathematics engine will operate on mathematical expression trees, while the neural network implementation will require its own tensor representation and numerical operations.
+Axiom will eventually contain a symbolic mathematics engine and a neural network implementation. Although both will be used by the same application, much of their functionality is independent.
 
-These components will eventually be accessed through a common application interface. However, there is no inherent reason for the neural network library to depend on the symbolic mathematics engine.
-
-An appropriate repository structure is needed before these components are introduced.
+For example, a neural network layer has no reason to know how Axiom represents a mathematical expression. Keeping the two implementations separate would also make it possible to reuse the neural network library in another project.
 
 ## Decision
 
-Organize Axiom as a virtual Cargo workspace with separate packages for major components.
+Axiom uses a virtual Cargo workspace. Each major component lives in its own package under `crates/`.
 
-The root `Cargo.toml` defines workspace membership, shared package metadata and linting policies. Individual packages are located under `crates/` and maintain their own manifests.
+The root `Cargo.toml` defines the workspace members and contains configuration that packages can inherit, including the Rust edition and linting rules. Each package maintains its own manifest and declares its dependencies explicitly.
 
-The workspace uses a shared dependency lockfile and build directory.
+All members share a `Cargo.lock` file and build directory.
 
-The initial workspace contains only `axiom-cli`. Additional packages will be introduced when their implementation begins.
+The initial workspace contains a single package, `axiom-cli`. New packages will be added as work on their functionality begins.
 
-## Rationale
+## Alternatives considered
 
-A workspace provides a common development environment while allowing individual packages to maintain explicit dependency boundaries.
+A single Cargo package with internal modules would have required less configuration. Rust's module system would have been sufficient to organize the initial implementation.
 
-Separating the mathematical engine from the neural network implementation is particularly useful because the latter may eventually be reused in projects unrelated to symbolic mathematics.
+The main reason for choosing a workspace was to make dependencies between components explicit. With separate packages, a dependency on the expression library would need to appear in the consuming package's manifest.
 
-Packages can be tested independently, and their public interfaces define how other parts of the application interact with them.
+This also makes it straightforward to run tests for an individual component during development.
 
-Shared workspace configuration also reduces the need to maintain compiler settings and linting policies separately for every package.
-
-## Alternative considered
-
-A single Cargo package containing internal modules would have been simpler during the early stages of development. Rust's module system provides sufficient organization for many applications, and this approach would require fewer package manifests.
-
-However, Axiom is expected to contain libraries with substantially different responsibilities. Maintaining them as separate packages provides clearer boundaries and makes future reuse easier.
+```bash
+cargo test -p axiom-expression
+```
 
 ## Consequences
 
-The workspace introduces some additional configuration when creating new packages. Dependencies between packages must also be declared explicitly.
+Adding a package requires a new manifest and an entry in the workspace configuration. Shared settings also need to be explicitly inherited by each member.
 
-Care will be needed to avoid circular dependencies and unnecessarily broad public interfaces.
-
-Packages should be introduced when there is a concrete implementation requirement. Creating a separate package for every small component would add complexity without necessarily improving the architecture.
+Small features can remain modules within an existing package. A separate package makes sense when the functionality has a distinct responsibility or a reasonable use outside its current component.

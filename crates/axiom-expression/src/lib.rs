@@ -1,4 +1,7 @@
 //! expression trees for symbolic mathematics
+mod rational;
+
+pub use rational::{Rational, RationalError};
 
 /// a mathematical expression. equality compares tree structure and operand order.
 #[derive(Debug, Clone, PartialEq, Eq)]

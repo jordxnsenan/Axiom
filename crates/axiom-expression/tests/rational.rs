@@ -142,3 +142,35 @@ fn addition_and_subtraction_are_inverses_for_small_inputs() {
         }
     }
 }
+
+#[test]
+fn multiplication_and_division_are_inverses_for_nonzero_factors() {
+    for numerator in -10..=10 {
+        let value = fraction(numerator, 7);
+
+        for factor_numerator in [-5, -1, 1, 5] {
+            let factor = fraction(factor_numerator, 3);
+            let product = value.checked_mul(factor).unwrap();
+
+            assert_eq!(product.checked_div(factor), Ok(value));
+        }
+    }
+}
+
+#[test]
+fn multiplication_distributes_over_addition() {
+    for numerator in -10..=10 {
+        let factor = fraction(numerator, 5);
+        let left = fraction(2, 3);
+        let right = fraction(-1, 4);
+
+        let sum = left.checked_add(right).unwrap();
+        let left_product = factor.checked_mul(left).unwrap();
+        let right_product = factor.checked_mul(right).unwrap();
+
+        assert_eq!(
+            factor.checked_mul(sum).unwrap(),
+            left_product.checked_add(right_product).unwrap()
+        );
+    }
+}

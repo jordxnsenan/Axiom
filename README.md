@@ -10,6 +10,8 @@ The solver will apply integration techniques and generate intermediate solution 
 
 Axiom is in early development. The mathematical expression library supports recursive expression trees, structural equality and variable lookup.
 
+The library also provides a standalone `Rational` type for exact arithmetic. Each fraction is reduced to lowest terms with a positive denominator. An operation returns an error if the reduced result exceeds the supported range.
+
 Expressions can currently be constructed through the Rust library interface. Mathematical input parsing and symbolic calculus operations are planned for subsequent stages of development.
 
 The handwriting recognition system has not yet been implemented.
@@ -38,7 +40,7 @@ The tensor and neural network libraries will remain independent of the symbolic 
 - [x] Establish the Cargo workspace and initial CLI.
 - [x] Configure automated testing and continuous integration.
 - [x] Implement mathematical expression data structures.
-- [ ] Implement exact rational arithmetic.
+- [x] Implement exact rational arithmetic.
 - [ ] Develop a mathematical expression parser.
 - [ ] Implement symbolic differentiation and simplification.
 - [ ] Develop the symbolic integration engine.
@@ -108,6 +110,17 @@ The [expression representation decision](docs/decisions/0002-expression-represen
 ```bash
 cargo test --locked --workspace
 ```
+### Verify rational arithmetic
+
+Run the independent comparison with Python 3. No third-party Python packages are required.
+
+```bash
+python3 scripts/verify_rationals.py
+```
+
+The script checks the Rust implementation against Python's `fractions.Fraction`. It stops at the first mismatch and prints the inputs so you can reproduce it.
+
+The [development log](docs/development-log/0003-rational-arithmetic.md) explains the test cases and the limitations of the comparison.
 
 ## Development
 

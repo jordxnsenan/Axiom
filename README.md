@@ -183,7 +183,9 @@ All comparisons agreed with the reference implementation.
 
 The [rational arithmetic development log](docs/development-log/0003-rational-arithmetic.md) describes how I selected the inputs and established the bounds for intermediate calculations.
 
-GitHub Actions runs the Rust workspace checks on Linux, macOS and Windows. The independent arithmetic comparison also runs as part of the Linux job.
+GitHub Actions runs the workspace checks on Linux and Windows whenever a commit is pushed. Pull requests targeting `main` also run on macOS, as do pushes to `main` and tagged releases.
+
+The Linux job includes an independent comparison of Axiom's rational arithmetic against Python's `fractions.Fraction`.
 
 ## Project structure
 

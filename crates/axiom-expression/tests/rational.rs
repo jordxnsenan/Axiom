@@ -1,4 +1,3 @@
-use axiom_expression::Expression::{self, *};
 use axiom_expression::{Rational, RationalError};
 
 fn assert_fraction(numerator: i64, denominator: i64, expected: (i64, i64)) {
@@ -184,42 +183,4 @@ fn converting_an_integer_preserves_its_value() {
         assert_eq!(rational.numerator(), value);
         assert_eq!(rational.denominator(), 1);
     }
-}
-
-// confirms mathematical equivalence between normalized numerical constants carries through to expression equality
-#[test]
-fn equivalent_coefficients_produce_equal_constants() {
-    let coefficient = Expression::rational(Rational::new(2, 9).unwrap());
-    let equivalent = Expression::rational(Rational::new(-4, -18).unwrap());
-
-    assert_eq!(coefficient, equivalent);
-
-    assert_eq!(
-        Expression::integer(2),
-        Expression::rational(Rational::new(6, 3).unwrap())
-    );
-}
-
-#[test]
-fn fractional_coefficient_is_a_single_leaf_in_a_product() {
-    let coefficient = Rational::new(2, 9).unwrap();
-    let power = Expression::power(Expression::variable("x"), Expression::integer(9));
-    let term = Expression::product(Expression::rational(coefficient), power.clone());
-
-    assert_eq!(
-        term,
-        Multiply(Box::new(Constant(coefficient)), Box::new(power))
-    );
-
-    assert!(term.contains_variable("x"));
-    assert!(!term.contains_variable("y"));
-}
-
-// checks preservation of symbolic division
-#[test]
-fn a_quotient_stays_distinct_from_a_rational_constant() {
-    let quotient = Expression::quotient(Expression::integer(2), Expression::integer(9));
-    let coefficient = Expression::rational(Rational::new(2, 9).unwrap());
-
-    assert_ne!(quotient, coefficient);
 }

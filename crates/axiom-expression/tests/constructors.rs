@@ -5,8 +5,8 @@ use axiom_expression::{
 
 #[test]
 fn builds_a_polynomial_term_plus_sine() {
-    let square = Expression::power(Expression::variable("x"), Expression::Constant(2.into()));
-    let term = Expression::product(Expression::Constant(3.into()), square);
+    let square = Expression::power(Expression::variable("x"), Expression::integer(2));
+    let term = Expression::product(Expression::integer(3), square);
     let sine = Expression::sine(Expression::variable("theta"));
     let expression = Expression::sum(term, sine);
 
@@ -21,9 +21,8 @@ fn builds_a_polynomial_term_plus_sine() {
 
 #[test]
 fn preserves_subtraction_in_the_denominator() {
-    let denominator =
-        Expression::difference(Expression::variable("x"), Expression::Constant(1.into()));
-    let expression = Expression::quotient(Expression::Constant(5.into()), denominator);
+    let denominator = Expression::difference(Expression::variable("x"), Expression::integer(1));
+    let expression = Expression::quotient(Expression::integer(5), denominator);
 
     let expected_denominator =
         Subtract(Box::new(Variable("x".into())), Box::new(Constant(1.into())));
@@ -34,18 +33,15 @@ fn preserves_subtraction_in_the_denominator() {
 
 #[test]
 fn sum_preserves_operand_order() {
-    let variable_first = Expression::sum(Expression::variable("x"), Expression::Constant(2.into()));
-    let integer_first = Expression::sum(Expression::Constant(2.into()), Expression::variable("x"));
+    let variable_first = Expression::sum(Expression::variable("x"), Expression::integer(2));
+    let integer_first = Expression::sum(Expression::integer(2), Expression::variable("x"));
 
     assert_ne!(variable_first, integer_first);
 }
 
 #[test]
 fn quotient_preserves_a_zero_denominator() {
-    let quotient = Expression::quotient(
-        Expression::Constant(1.into()),
-        Expression::Constant(0.into()),
-    );
+    let quotient = Expression::quotient(Expression::integer(1), Expression::integer(0));
     let expected = Divide(Box::new(Constant(1.into())), Box::new(Constant(0.into())));
 
     assert_eq!(quotient, expected);

@@ -221,7 +221,24 @@ When changing rational arithmetic, also run the independent verification script.
 python3 scripts/verify_rationals.py
 ```
 
-GitHub Actions runs the workspace checks on Linux, macOS and Windows. The arithmetic verification script runs on Linux.
+### Continuous integration
+
+GitHub Actions runs the workspace checks automatically. The operating systems included in each run depend on what triggered the workflow.
+
+| Event                         | Linux | Windows | macOS |
+| :---------------------------- | :---: | :-----: | :---: |
+| Push to a development branch  |  Yes  |   Yes   |  No   |
+| Pull request targeting `main` |  Yes  |   Yes   |  Yes  |
+| Push to `main`                |  Yes  |   Yes   |  Yes  |
+| Tag push                      |  Yes  |   Yes   |  Yes  |
+
+The Linux job also runs the rational arithmetic verification script.
+
+A newer push to the same branch cancels any earlier run that is still in progress. There is no need to restart a cancelled run if a more recent commit is already being checked.
+
+GitHub occasionally fails to assign a hosted macOS runner. If a job is cancelled before any of its steps begin, check the workflow annotations for a runner allocation error. Affected jobs can be rerun from the Actions tab without pushing another commit.
+
+If a validation step fails after the runner starts, review its output and investigate the failure before merging.
 
 ## Project documentation
 

@@ -174,3 +174,13 @@ fn multiplication_distributes_over_addition() {
         );
     }
 }
+
+#[test]
+fn converting_an_integer_preserves_its_value() {
+    for value in [i64::MIN, -1, 0, 1, i64::MAX] {
+        let rational = Rational::from(value);
+
+        assert_eq!(rational.numerator(), value);
+        assert_eq!(rational.denominator(), 1);
+    }
+}

@@ -20,13 +20,15 @@ Where possible, I want Axiom to verify its own answers by differentiating the re
 
 ## Current progress
 
-I'm working on the mathematical engine first. This allows me to develop and test the integration algorithms independently of the handwriting recognition system.
+I'm working on the mathematical engine first so that I can develop the integration algorithms independently of the handwriting recognition system.
 
-The `axiom-expression` library currently supports recursive expression trees containing integer constants, named variables, arithmetic operations, exponentiation and sine. Expressions preserve their original grouping and operand order.
+The `axiom-expression` library represents mathematical expressions as recursive trees. It currently supports named variables, arithmetic operations, exponentiation and sine.
 
-I also implemented a standalone `Rational` type to handle fractional coefficients exactly. Arithmetic operations return an error if the reduced result exceeds the range of a signed 64-bit numerator or denominator.
+Numerical constants are stored as exact rational numbers. This allows expressions such as $\frac{2}{9}x^9$ to retain their fractional coefficients throughout mathematical calculations.
 
-Expressions are currently constructed through the Rust interface. The parser and symbolic integration algorithms are still in development. Work on handwriting recognition has yet to begin.
+The library also supports structural equality comparisons and recursive variable lookup.
+
+Expressions are currently constructed through the Rust interface. Parsing mathematical input is the next stage of development. The symbolic calculus algorithms and handwriting recognition system have yet to be implemented.
 
 ## Getting started
 
@@ -71,23 +73,55 @@ assert!(expression.contains_variable("theta"));
 assert!(!expression.contains_variable("y"));
 ```
 
-You can inspect the resulting tree by running the example included in the expression library.
+Variable lookup examines the original expression without simplifying it. Searching for `x` in `x - x` returns `true`, even though the expression simplifies to zero.
+
+### Fractional coefficients
+
+The same constructors can be used to build expressions containing exact fractions.
+
+For example, the term
+
+$$
+\frac{2}{9}x^9
+$$
+
+can be constructed directly using the `Rational` type.
+
+```rust
+use axiom_expression::{Expression, Rational, RationalError};
+
+fn main() -> Result<(), RationalError> {
+    let coefficient = Expression::rational(Rational::new(2, 9)?);
+    let power = Expression::power(Expression::variable("x"), Expression::integer(9));
+    let term = Expression::product(coefficient, power);
+
+    assert!(term.contains_variable("x"));
+    assert!(!term.contains_variable("theta"));
+
+    Ok(())
+}
+```
+
+The coefficient occupies a single leaf in the expression tree. Integers use the same representation with a denominator of one.
+
+The [numerical constants decision](docs/decisions/0003-numerical-constants.md) explains how the library distinguishes a fractional constant from a symbolic division operation.
+
+### Inspecting an expression
+
+The expression library includes an executable example that prints both trees and searches them for variables supplied on the command line.
 
 ```bash
 cargo run --locked -p axiom-expression --example inspect_expression -- x theta y
 ```
 
-The example prints the internal representation followed by the search results for each variable supplied on the command line.
+The search results for the two expressions are shown below.
 
-```text
-Contains x? true
-Contains theta? true
-Contains y? false
-```
+| Expression         | `x`  | `theta` | `y`   |
+| :----------------- | :--- | :------ | :---- |
+| `3x² + sin(theta)` | true | true    | false |
+| `(2/9)x⁹`          | true | false   | false |
 
-Variable lookup examines the original expression without simplifying it. For example, searching for `x` in `x - x` returns `true`, even though the expression simplifies to zero.
-
-The [expression representation decision](docs/decisions/0002-expression-representation.md) explains why the library preserves these distinctions.
+The [expression representation decision](docs/decisions/0002-expression-representation.md) describes how grouping and operand order are preserved within each tree.
 
 ## Exact rational arithmetic
 
@@ -113,7 +147,7 @@ fn main() -> Result<(), axiom_expression::RationalError> {
 
 Intermediate calculations use signed 128-bit integers. This allows a fraction to be reduced before checking whether its numerator and denominator fit within the storage limits.
 
-The rational arithmetic implementation is currently separate from the expression tree.
+The expression library uses the same `Rational` type for all numerical constants. The [development log](docs/development-log/0004-rational-coefficients.md) describes how I incorporated fractional coefficients into the expression tree.
 
 ## Testing
 
@@ -178,7 +212,7 @@ The reasoning behind this structure is recorded in the [Cargo workspace decision
 - [x] Configure automated testing and continuous integration.
 - [x] Implement recursive mathematical expressions.
 - [x] Implement exact rational arithmetic.
-- [ ] Support rational coefficients within expression trees.
+- [x] Support rational coefficients within expression trees.
 - [ ] Parse mathematical expressions from text.
 - [ ] Implement algebraic simplification.
 - [ ] Implement symbolic differentiation.

@@ -87,3 +87,42 @@ fn a_zero_coefficient_preserves_the_variable_until_simplification() {
     assert_ne!(product, Expression::integer(0));
     assert!(product.contains_variable("x"));
 }
+
+#[test]
+fn equivalent_coefficients_produce_equal_constants() {
+    let coefficient = Expression::rational(Rational::new(2, 9).unwrap());
+    let equivalent = Expression::rational(Rational::new(-4, -18).unwrap());
+
+    assert_eq!(coefficient, equivalent);
+
+    assert_eq!(
+        Expression::integer(2),
+        Expression::rational(Rational::new(6, 3).unwrap())
+    );
+}
+
+#[test]
+fn fractional_coefficient_is_a_single_leaf_in_a_product() {
+    let coefficient = Rational::new(2, 9).unwrap();
+
+    let power = Expression::power(Expression::variable("x"), Expression::integer(9));
+
+    let term = Expression::product(Expression::rational(coefficient), power.clone());
+
+    assert_eq!(
+        term,
+        Multiply(Box::new(Constant(coefficient)), Box::new(power))
+    );
+
+    assert!(term.contains_variable("x"));
+    assert!(!term.contains_variable("y"));
+}
+
+#[test]
+fn a_quotient_stays_distinct_from_a_rational_constant() {
+    let quotient = Expression::quotient(Expression::integer(2), Expression::integer(9));
+
+    let coefficient = Expression::rational(Rational::new(2, 9).unwrap());
+
+    assert_ne!(quotient, coefficient);
+}

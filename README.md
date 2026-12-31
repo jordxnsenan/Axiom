@@ -28,7 +28,11 @@ Numerical constants are stored as exact rational numbers. This allows expression
 
 The library also supports structural equality comparisons and recursive variable lookup.
 
-Expressions are currently constructed through the Rust interface. Parsing mathematical input is the next stage of development. The symbolic calculus algorithms and handwriting recognition system have yet to be implemented.
+Mathematical expressions can now be supplied as text to the tokenizer. Each token retains its location in the original input, which will allow the parser to identify where an error occurred.
+
+Expression trees are still constructed through the Rust interface. I'm working towards building them directly from the token sequence.
+
+The symbolic calculus algorithms and handwriting recognition system have yet to be implemented.
 
 ## Getting started
 
@@ -123,6 +127,71 @@ The search results for the two expressions are shown below.
 
 The [expression representation decision](docs/decisions/0002-expression-representation.md) describes how grouping and operand order are preserved within each tree.
 
+## Tokenizing mathematical expressions
+
+The tokenizer accepts a mathematical expression as text and identifies the individual components in the order they appear.
+
+To inspect the tokens produced from the expression used in the earlier example, run the following command from the repository root.
+
+```bash
+cargo run --quiet --locked -p axiom-expression --example inspect_tokens -- "3x^2 + sin(theta)"
+```
+
+```text
+Input: "3x^2 + sin(theta)"
+
+Bytes        Source       Token
+0..1         3            Integer(3)
+1..2         x            Identifier("x")
+2..3         ^            Caret
+3..4         2            Integer(2)
+5..6         +            Plus
+7..10        sin          Identifier("sin")
+10..11       (            LeftParenthesis
+11..16       theta        Identifier("theta")
+16..17       )            RightParenthesis
+```
+
+The byte ranges refer to the original UTF-8 input. Each range includes its starting position and excludes its ending position.
+
+The tokenizer can also be used directly through the Rust library.
+
+```rust
+use axiom_expression::{TokenKind, TokenizeError, tokenize};
+
+fn main() -> Result<(), TokenizeError> {
+    let input = "3x^2";
+    let tokens = tokenize(input)?;
+
+    assert_eq!(tokens[0].kind, TokenKind::Integer(3));
+    assert_eq!(tokens[1].kind, TokenKind::Identifier("x"));
+    assert_eq!(tokens[1].span, 1..2);
+    assert_eq!(tokens[2].kind, TokenKind::Caret);
+    assert_eq!(tokens[3].kind, TokenKind::Integer(2));
+
+    Ok(())
+}
+```
+
+### Supported input
+
+| Input                | Examples                |
+| :------------------- | :---------------------- |
+| Integer literals     | `0`, `42`, `1024`       |
+| Identifiers          | `x`, `theta`, `sin`     |
+| Arithmetic operators | `+`, `-`, `*`, `/`, `^` |
+| Parentheses          | `(`, `)`                |
+
+Identifiers currently consist of consecutive ASCII letters. Whitespace separates tokens and is otherwise ignored.
+
+The tokenizer accepts integer literals from zero to `i64::MAX`. A leading minus sign produces a separate token.
+
+Unsupported characters and integer overflow produce errors containing the affected byte range.
+
+Tokenization leaves the mathematical interpretation of the input to the parser. For example, `3x` produces an integer followed by an identifier. The multiplication between them still needs to be established when constructing the expression tree.
+
+The [tokenization development log](docs/development-log/0005-mathematical-tokenization.md) covers identifier borrowing and the handling of source locations.
+
 ## Exact rational arithmetic
 
 Fractional coefficients appear frequently in symbolic integration. Using floating-point arithmetic would introduce rounding errors into calculations that could otherwise remain exact.
@@ -193,14 +262,14 @@ Axiom uses a Cargo workspace. The command-line application and expression librar
 
 The remaining packages will be added as their implementations begin.
 
-| Package             | Purpose                                                | Status         |
-| :------------------ | :----------------------------------------------------- | :------------- |
-| `axiom-cli`         | Command-line interface                                 | In development |
-| `axiom-expression`  | Mathematical expressions, exact arithmetic and parsing | In development |
-| `axiom-symbolic`    | Symbolic manipulation and calculus                     | Planned        |
-| `axiom-tensor`      | Multidimensional arrays and numerical operations       | Planned        |
-| `axiom-nn`          | Neural network implementation and training             | Planned        |
-| `axiom-recognition` | Handwritten mathematical notation recognition          | Planned        |
+| Package             | Purpose                                                      | Status         |
+| :------------------ | :----------------------------------------------------------- | :------------- |
+| `axiom-cli`         | Command-line interface                                       | In development |
+| `axiom-expression`  | Expression trees, exact rational arithmetic and tokenization | In development |
+| `axiom-symbolic`    | Symbolic manipulation and calculus                           | Planned        |
+| `axiom-tensor`      | Multidimensional arrays and numerical operations             | Planned        |
+| `axiom-nn`          | Neural network implementation and training                   | Planned        |
+| `axiom-recognition` | Handwritten mathematical notation recognition                | Planned        |
 
 I intend to keep the tensor and neural network libraries independent of the symbolic mathematics engine so that they can be reused in other projects.
 
@@ -215,7 +284,8 @@ The reasoning behind this structure is recorded in the [Cargo workspace decision
 - [x] Implement recursive mathematical expressions.
 - [x] Implement exact rational arithmetic.
 - [x] Support rational coefficients within expression trees.
-- [ ] Parse mathematical expressions from text.
+- [x] Tokenize mathematical expressions supplied as text.
+- [ ] Parse token sequences into expression trees.
 - [ ] Implement algebraic simplification.
 - [ ] Implement symbolic differentiation.
 - [ ] Solve basic indefinite integrals.

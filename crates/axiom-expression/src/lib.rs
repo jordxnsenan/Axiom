@@ -1,7 +1,10 @@
 //! expression trees for symbolic mathematics
+
 mod rational;
+mod tokenizer;
 
 pub use rational::{Rational, RationalError};
+pub use tokenizer::{Token, TokenKind, TokenizeError, tokenize};
 
 /// a mathematical expression. equality compares tree structure and operand order.
 #[derive(Debug, Clone, PartialEq, Eq)]

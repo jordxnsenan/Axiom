@@ -1,8 +1,10 @@
 //! expression trees for symbolic mathematics
 
+mod parser;
 mod rational;
 mod tokenizer;
 
+pub use parser::ParseError;
 pub use rational::{Rational, RationalError};
 pub use tokenizer::{Token, TokenKind, TokenizeError, tokenize};
 

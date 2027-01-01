@@ -126,3 +126,52 @@ fn a_quotient_stays_distinct_from_a_rational_constant() {
 
     assert_ne!(quotient, coefficient);
 }
+
+// unary negation
+
+#[test]
+fn negating_a_power_differs_from_negating_its_base() {
+    let square = Expression::power(Expression::variable("x"), Expression::integer(2));
+    let negated_square = Expression::negate(square);
+
+    let negative_base = Expression::negate(Expression::variable("x"));
+    let square_of_negative = Expression::power(negative_base, Expression::integer(2));
+
+    assert_ne!(negated_square, square_of_negative);
+}
+
+#[test]
+fn preserves_negation_in_an_exponent() {
+    let exponent = Expression::negate(Expression::integer(3));
+    let power = Expression::power(Expression::variable("x"), exponent);
+
+    let expected_exponent = Negate(Box::new(Constant(3.into())));
+    let expected = Power(Box::new(Variable("x".into())), Box::new(expected_exponent));
+
+    assert_eq!(power, expected);
+}
+
+#[test]
+fn double_negation_preserves_both_operations() {
+    let expression = Expression::negate(Expression::negate(Expression::variable("x")));
+
+    let inner = Negate(Box::new(Variable("x".into())));
+    assert_eq!(expression, Negate(Box::new(inner)));
+}
+
+#[test]
+fn finds_variables_inside_a_negated_sum() {
+    let sum = Expression::sum(Expression::variable("x"), Expression::variable("theta"));
+    let expression = Expression::negate(sum);
+
+    assert!(expression.contains_variable("x"));
+    assert!(expression.contains_variable("theta"));
+    assert!(!expression.contains_variable("y"));
+}
+
+#[test]
+fn negating_the_smallest_integer_does_not_evaluate_it() {
+    let expression = Expression::negate(Expression::integer(i64::MIN));
+
+    assert_eq!(expression, Negate(Box::new(Constant(i64::MIN.into()))));
+}

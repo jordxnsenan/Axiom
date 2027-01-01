@@ -1,8 +1,10 @@
-//! expression trees for symbolic mathematics
+//! Parse mathematical expressions into trees or build them with [`Expression`] constructors.
 
+mod parser;
 mod rational;
 mod tokenizer;
 
+pub use parser::{ParseError, parse_expression};
 pub use rational::{Rational, RationalError};
 pub use tokenizer::{Token, TokenKind, TokenizeError, tokenize};
 
@@ -18,11 +20,12 @@ pub enum Expression {
     Divide(Box<Expression>, Box<Expression>),
     Power(Box<Expression>, Box<Expression>),
 
+    Negate(Box<Expression>),
     Sine(Box<Expression>),
 }
 
 impl Expression {
-    /// creates  whole number with a denominator of one
+    /// creates a whole number with a denominator of one
     pub fn integer(value: i64) -> Self {
         Self::Constant(Rational::from(value))
     }
@@ -70,6 +73,20 @@ impl Expression {
         Self::Power(Box::new(base), Box::new(exponent))
     }
 
+    /// builds `-operand` without evaluating or simplifying it
+    ///
+    /// ```
+    /// use axiom_expression::Expression;
+    ///
+    /// let negated = Expression::negate(Expression::integer(3));
+    /// let negative_constant = Expression::integer(-3);
+    ///
+    /// assert_ne!(negated, negative_constant);
+    /// ```
+    pub fn negate(operand: Self) -> Self {
+        Self::Negate(Box::new(operand))
+    }
+
     /// builds `sin(argument)`
     pub fn sine(argument: Self) -> Self {
         Self::Sine(Box::new(argument))
@@ -90,7 +107,7 @@ impl Expression {
         match self {
             Self::Constant(_) => false,
             Self::Variable(variable_name) => variable_name == name,
-            Self::Sine(argument) => argument.contains_variable(name),
+            Self::Negate(operand) | Self::Sine(operand) => operand.contains_variable(name),
             Self::Add(left, right)
             | Self::Subtract(left, right)
             | Self::Multiply(left, right)

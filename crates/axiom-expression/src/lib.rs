@@ -4,7 +4,7 @@ mod parser;
 mod rational;
 mod tokenizer;
 
-pub use parser::ParseError;
+pub use parser::{ParseError, parse_expression};
 pub use rational::{Rational, RationalError};
 pub use tokenizer::{Token, TokenKind, TokenizeError, tokenize};
 

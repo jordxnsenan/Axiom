@@ -22,17 +22,15 @@ Where possible, I want Axiom to verify its own answers by differentiating the re
 
 I'm working on the mathematical engine first so that I can develop the integration algorithms independently of the handwriting recognition system.
 
-The `axiom-expression` library represents mathematical expressions as recursive trees. It currently supports named variables, arithmetic operations, exponentiation and sine.
+The `axiom-expression` library can now construct expression trees directly from mathematical input. For example, `3x^2 + sin(x)` produces a tree in which the exponent applies to `x` before the result is multiplied by `3`.
 
-Numerical constants are stored as exact rational numbers. This allows expressions such as $\frac{2}{9}x^9$ to retain their fractional coefficients throughout mathematical calculations.
+The library supports arithmetic operations, exponentiation, unary negation and sine. Numerical constants are stored as exact rational numbers so that fractional coefficients can be preserved throughout a calculation.
 
-The library also supports structural equality comparisons and recursive variable lookup.
+Expressions can also be constructed manually through the Rust interface. Both approaches produce the same `Expression` type, which supports structural equality comparisons and recursive variable lookup.
 
-Mathematical expressions can now be supplied as text to the tokenizer. Each token retains its location in the original input, which will allow the parser to identify where an error occurred.
+I'm currently able to inspect how Axiom interprets an expression. Algebraic simplification and symbolic calculus are the next stages of the mathematical engine.
 
-Expression trees are still constructed through the Rust interface. I'm working towards building them directly from the token sequence.
-
-The symbolic calculus algorithms and handwriting recognition system have yet to be implemented.
+Work on handwriting recognition will begin once the underlying mathematical operations are in place.
 
 ## Getting started
 
@@ -188,9 +186,124 @@ The tokenizer accepts integer literals from zero to `i64::MAX`. A leading minus 
 
 Unsupported characters and integer overflow produce errors containing the affected byte range.
 
-Tokenization leaves the mathematical interpretation of the input to the parser. For example, `3x` produces an integer followed by an identifier. The multiplication between them still needs to be established when constructing the expression tree.
+For example, `3x` produces an integer followed by an identifier. When the parser encounters these adjacent tokens, it constructs a multiplication node without requiring an explicit `*`.
 
 The [tokenization development log](docs/development-log/0005-mathematical-tokenization.md) covers identifier borrowing and the handling of source locations.
+
+## Parsing mathematical expressions
+
+The parser constructs an expression tree from mathematical input using the same constructors available through the Rust library.
+
+```rust
+use axiom_expression::{ParseError, parse_expression};
+
+fn main() -> Result<(), ParseError> {
+    let expression = parse_expression("3x^2 + sin(x) - 2/9")?;
+
+    assert!(expression.contains_variable("x"));
+
+    assert_eq!(parse_expression("2/3x")?, parse_expression("(2/3)*x")?);
+    assert_ne!(parse_expression("2/3x")?, parse_expression("2/(3x)")?);
+
+    Ok(())
+}
+```
+
+To inspect the resulting tree, run the following command from the repository root.
+
+```bash
+cargo run --quiet --locked -p axiom-expression --example inspect_parse_tree -- "3x^2 + sin(x) - 2/9"
+```
+
+```text
+Input: "3x^2 + sin(x) - 2/9"
+
+Subtract
+  Add
+    Multiply
+      Constant(3)
+      Power
+        Variable(x)
+        Constant(2)
+    Sine
+      Variable(x)
+  Divide
+    Constant(2)
+    Constant(9)
+```
+
+Each level of indentation represents another level in the expression tree. The subtraction at the root has two operands. Its left operand contains the sum of the polynomial term and the sine expression. Its right operand contains the division of `2` by `9`.
+
+The parser preserves this division so that a later simplification step can decide whether to replace it with a rational constant.
+
+### Operator precedence
+
+| Operation                   | Notation                          | Associativity |
+| :-------------------------- | :-------------------------------- | :------------ |
+| Exponentiation              | `^`                               | Right         |
+| Unary signs                 | `+`, `-`                          | Right         |
+| Multiplication and division | `*`, `/`, implicit multiplication | Left          |
+| Addition and subtraction    | `+`, `-`                          | Left          |
+
+Operations are listed from highest to lowest precedence. Parentheses override the default grouping.
+
+| Input        | Interpretation |
+| :----------- | :------------- |
+| `2 + 3*x`    | `2 + (3*x)`    |
+| `10 - 3 - 2` | `(10 - 3) - 2` |
+| `2^3^2`      | `2^(3^2)`      |
+| `-x^2`       | `-(x^2)`       |
+| `(-x)^2`     | `(-x)^2`       |
+| `2^-3`       | `2^(-3)`       |
+| `2/3x`       | `(2/3)*x`      |
+
+### Implicit multiplication
+
+Axiom accepts several common forms of multiplication without an explicit operator.
+
+| Input            | Equivalent expression |
+| :--------------- | :-------------------- |
+| `3x`             | `3*x`                 |
+| `2(x + 1)`       | `2*(x + 1)`           |
+| `(x + 1)y`       | `(x + 1)*y`           |
+| `(x + 1)(x - 1)` | `(x + 1)*(x - 1)`     |
+| `3sin(x)`        | `3*sin(x)`            |
+
+Consecutive letters form a single identifier. The expression `xy` therefore refers to a variable named `xy`. To multiply two named variables, write `x*y`.
+
+An identifier followed by an opening parenthesis is interpreted as a function call. This means that `x(y + 1)` produces an unknown function error. The corresponding multiplication can be written as `x*(y + 1)`.
+
+Implicit multiplication shares the precedence of explicit multiplication and division. Write `2/(3x)` when the variable belongs in the denominator.
+
+### Functions
+
+The parser currently supports `sin` with a parenthesized argument. Function names are case-sensitive.
+
+```text
+sin(x)
+sin(2x)
+sin(x^2 + 1)
+sin(sin(x))
+```
+
+### Invalid expressions
+
+Parsing errors retain the byte range of the affected input.
+
+```bash
+cargo run --quiet --locked -p axiom-expression --example inspect_parse_tree -- "2 + * x"
+```
+
+```text
+Input: "2 + * x"
+Error: expected an operand at bytes 4..5
+```
+
+Here the multiplication operator occupies the position where the parser expected the right operand of addition.
+
+The parser also limits recursion depth and expression tree height. An input that exceeds either limit returns a structured error.
+
+The [expression parsing decision](docs/decisions/0004-expression-parsing.md) contains the complete grammar and the reasoning behind these conventions. I recorded the implementation details in the [parser development log](docs/development-log/0006-expression-parsing.md).
 
 ## Exact rational arithmetic
 
@@ -262,14 +375,14 @@ Axiom uses a Cargo workspace. The command-line application and expression librar
 
 The remaining packages will be added as their implementations begin.
 
-| Package             | Purpose                                                      | Status         |
-| :------------------ | :----------------------------------------------------------- | :------------- |
-| `axiom-cli`         | Command-line interface                                       | In development |
-| `axiom-expression`  | Expression trees, exact rational arithmetic and tokenization | In development |
-| `axiom-symbolic`    | Symbolic manipulation and calculus                           | Planned        |
-| `axiom-tensor`      | Multidimensional arrays and numerical operations             | Planned        |
-| `axiom-nn`          | Neural network implementation and training                   | Planned        |
-| `axiom-recognition` | Handwritten mathematical notation recognition                | Planned        |
+| Package             | Purpose                                                                   | Status         |
+| :------------------ | :------------------------------------------------------------------------ | :------------- |
+| `axiom-cli`         | Command-line interface                                                    | In development |
+| `axiom-expression`  | Mathematical expression parsing, tree representation and exact arithmetic | In development |
+| `axiom-symbolic`    | Symbolic manipulation and calculus                                        | Planned        |
+| `axiom-tensor`      | Multidimensional arrays and numerical operations                          | Planned        |
+| `axiom-nn`          | Neural network implementation and training                                | Planned        |
+| `axiom-recognition` | Handwritten mathematical notation recognition                             | Planned        |
 
 I intend to keep the tensor and neural network libraries independent of the symbolic mathematics engine so that they can be reused in other projects.
 
@@ -285,7 +398,7 @@ The reasoning behind this structure is recorded in the [Cargo workspace decision
 - [x] Implement exact rational arithmetic.
 - [x] Support rational coefficients within expression trees.
 - [x] Tokenize mathematical expressions supplied as text.
-- [ ] Parse token sequences into expression trees.
+- [x] Parse token sequences into expression trees.
 - [ ] Implement algebraic simplification.
 - [ ] Implement symbolic differentiation.
 - [ ] Solve basic indefinite integrals.

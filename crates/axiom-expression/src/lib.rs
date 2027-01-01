@@ -1,4 +1,4 @@
-//! expression trees for symbolic mathematics
+//! Parse mathematical expressions into trees or build them with [`Expression`] constructors.
 
 mod parser;
 mod rational;
@@ -25,7 +25,7 @@ pub enum Expression {
 }
 
 impl Expression {
-    /// creates  whole number with a denominator of one
+    /// creates a whole number with a denominator of one
     pub fn integer(value: i64) -> Self {
         Self::Constant(Rational::from(value))
     }

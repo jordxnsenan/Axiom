@@ -50,20 +50,31 @@ fn parent_height(child_height: usize, span: Range<usize>) -> Result<usize, Parse
     Ok(child_height + 1)
 }
 
-/// Parses a complete expression without evaluating or simplifying it.
+/// Parses one complete mathematical expression into an owned [`Expression`].
 ///
-/// # Errors
+/// Powers group from the right and bind more tightly than a leading sign.
+/// Implicit multiplication has the same precedence as `*` and `/`, so
+/// `2/3x` means `(2/3)*x`. Use `2/(3x)` to put `x` in the denominator.
 ///
-/// Reports tokenization errors, invalid syntax and expressions that exceed the
-/// parser's nesting or tree height limits.
+/// The parser leaves arithmetic unevaluated. For example, `2/9` produces
+/// an [`Expression::Divide`] node with two integer operands.
+///
+/// # Examples
 ///
 /// ```
 /// use axiom_expression::{Expression, ParseError, parse_expression};
 ///
-/// let term = Expression::product(Expression::integer(2), Expression::variable("x"));
-/// assert_eq!(parse_expression("2x")?, term);
+/// let square = Expression::power(Expression::variable("x"), Expression::integer(2));
+/// let term = Expression::product(Expression::integer(3), square);
+/// assert_eq!(parse_expression("3x^2")?, term);
 /// # Ok::<(), ParseError>(())
 /// ```
+///
+/// # Errors
+///
+/// Returns a [`ParseError`] if tokenization fails, the input is incomplete or
+/// invalid, or the expression exceeds the recursion or tree height limit.
+/// Use [`ParseError::span`] to locate the error in the original input.
 pub fn parse_expression(input: &str) -> Result<Expression, ParseError> {
     let tokens = tokenize(input)?;
     let mut cursor = TokenCursor::new(&tokens, input);
@@ -95,7 +106,7 @@ fn parse_with_binding_power(
             return Ok(left);
         };
 
-        // operators right binding power determines how muh of the remaining input belongs to its right operand
+        // the right binding power determines where the right operand ends
         let right = parse_with_binding_power(cursor, operator.right_binding_power(), depth + 1)?;
 
         let height = parent_height(left.height.max(right.height), span)?;

@@ -3,7 +3,7 @@ use std::ops::Range;
 
 use crate::TokenizeError;
 
-/// represents a failure while reading mathematical input or constructing its expression tree
+/// An error encountered while parsing a mathematical expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
     Tokenization(TokenizeError),
@@ -18,8 +18,18 @@ pub enum ParseError {
 }
 
 impl ParseError {
-    /// returns the UTF-8 byte range of the error
-    /// end of input has an empty range
+    /// Returns the affected UTF-8 byte range in the original input.
+    ///
+    /// The end is exclusive. If an operand or closing parenthesis is missing
+    /// at the end of the input, the range is empty and starts at `input.len()`.
+    ///
+    /// ```
+    /// use axiom_expression::parse_expression;
+    ///
+    /// let input = "2 + * x";
+    /// let error = parse_expression(input).unwrap_err();
+    /// assert_eq!(&input[error.span().clone()], "*");
+    /// ```
     pub fn span(&self) -> &Range<usize> {
         match self {
             Self::Tokenization(TokenizeError::UnsupportedCharacter { span, .. })

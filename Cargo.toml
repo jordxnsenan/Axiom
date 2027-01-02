@@ -1,5 +1,9 @@
 [workspace]
-members = ["crates/axiom-cli", "crates/axiom-expression"]
+members = [
+    "crates/axiom-cli",
+    "crates/axiom-expression",
+    "crates/axiom-symbolic",
+]
 resolver = "3"
 
 [workspace.package]

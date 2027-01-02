@@ -9,3 +9,10 @@ version = "0.1.0"
 [[package]]
 name = "axiom-expression"
 version = "0.1.0"
+
+[[package]]
+name = "axiom-symbolic"
+version = "0.1.0"
+dependencies = [
+ "axiom-expression",
+]

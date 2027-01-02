@@ -371,15 +371,15 @@ The Linux job includes an independent comparison of Axiom's rational arithmetic 
 
 ## Project structure
 
-Axiom uses a Cargo workspace. The command-line application and expression library are the first two packages in the repository.
+Axiom uses a Cargo workspace so that each component can be developed and tested independently.
 
-The remaining packages will be added as their implementations begin.
+The expression library provides the mathematical representation shared by the rest of the project. I'm developing the algorithms that manipulate these expressions in `axiom-symbolic`, beginning with algebraic simplification.
 
 | Package             | Purpose                                                                   | Status         |
 | :------------------ | :------------------------------------------------------------------------ | :------------- |
 | `axiom-cli`         | Command-line interface                                                    | In development |
 | `axiom-expression`  | Mathematical expression parsing, tree representation and exact arithmetic | In development |
-| `axiom-symbolic`    | Symbolic manipulation and calculus                                        | Planned        |
+| `axiom-symbolic`    | Symbolic manipulation and calculus                                        | In development |
 | `axiom-tensor`      | Multidimensional arrays and numerical operations                          | Planned        |
 | `axiom-nn`          | Neural network implementation and training                                | Planned        |
 | `axiom-recognition` | Handwritten mathematical notation recognition                             | Planned        |

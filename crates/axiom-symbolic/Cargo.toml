@@ -1,0 +1,11 @@
+[package]
+name = "axiom-symbolic"
+version.workspace = true
+edition.workspace = true
+description = "Symbolic manipulation of mathematical expressions in Axiom"
+
+[dependencies]
+axiom-expression = { path = "../axiom-expression" }
+
+[lints]
+workspace = true
